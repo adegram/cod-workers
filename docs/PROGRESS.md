@@ -25,6 +25,8 @@ After Phase 3, backoffice sign-in was limited to the head pastor and the admin. 
 
 ## Before going live
 
+Step by step: [deployment-instructions.md](../deployment-instructions.md).
+
 - Hosting for the portal, backoffice, API and database
 - A Termii account and sender ID, and a Google OAuth client if Google sign-in is wanted
 - Real phone numbers for the head pastor and the admin, then `pnpm db:setup`
