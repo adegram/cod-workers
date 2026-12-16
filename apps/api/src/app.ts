@@ -9,6 +9,9 @@ import { AppError } from "./errors.ts";
 import { createOtp } from "./otp.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { checkInRoutes } from "./routes/checkins.ts";
+import { leaderRoutes } from "./routes/leaders.ts";
+import { manageRoutes } from "./routes/manage.ts";
+import { myRoutes } from "./routes/me.ts";
 import { peopleRoutes } from "./routes/people.ts";
 import { serviceRoutes } from "./routes/services.ts";
 import type { SendSms } from "./sms.ts";
@@ -45,6 +48,9 @@ export function createApp(env: Env, db: Db, sendSms: SendSms, now = () => new Da
     .route("/", peopleRoutes(deps))
     .route("/services", serviceRoutes(deps))
     .route("/", checkInRoutes(deps))
+    .route("/", myRoutes(deps))
+    .route("/", leaderRoutes(deps))
+    .route("/", manageRoutes(deps))
     .notFound((c) => c.json(fail("not_found", "Not found"), 404))
     .onError((error, c) => {
       if (error instanceof AppError) return c.json(fail(error.code, error.message), error.status);

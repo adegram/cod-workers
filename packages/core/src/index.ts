@@ -5,3 +5,5 @@ export * from "./schemas.ts";
 export * from "./attendance.ts";
 export * from "./checkin-schemas.ts";
 export * from "./time.ts";
+export * from "./records.ts";
+export * from "./record-schemas.ts";

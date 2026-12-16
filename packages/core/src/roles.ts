@@ -19,3 +19,17 @@ export function canChangeRole(actor: Role, from: Role, to: Role): boolean {
   if (actor === "head_pastor") return true;
   return actor === "admin" && from !== "admin" && to !== "admin";
 }
+
+/**
+ * Who may edit or deactivate a worker. Whoever can change a phone number can take over
+ * the account, so admins can't touch each other's records or the head pastor's.
+ */
+export function canEditWorker(
+  actor: { id: string; role: Role },
+  target: { id: string; role: Role },
+): boolean {
+  if (!isAdmin(actor.role)) return false;
+  if (actor.id === target.id) return true;
+  if (target.role === "head_pastor") return false;
+  return target.role !== "admin" || actor.role === "head_pastor";
+}

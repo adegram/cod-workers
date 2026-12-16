@@ -70,8 +70,8 @@ For workers who can't scan (no phone, dead battery, camera problems):
 
 - After a service closes, every active worker with no attendance is **absent** for that service.
 - A worker who misses any service on a Sunday counts as absent for that Sunday. Yearly attendance is out of the 52 or 53 Sundays in the year.
-- Workers can send an **excuse** before a service (reason, for example "travelling"). The HOD of their department or an admin approves or declines it. An absence with an approved excuse shows as **excused**.
-- **Needs follow-up**: workers absent 3 or more Sundays in a row without an approved excuse. The HOD of their department and admins can call or WhatsApp them from the app and mark them as contacted.
+- Workers can send an **excuse** before a service (reason, for example "travelling"). The HOD of their department or an admin approves or declines it. An absence with an approved excuse shows as **excused**. Nobody decides their own excuse.
+- **Needs follow-up**: workers absent 3 or more Sundays in a row without an approved excuse. An approved excuse ends the run. The HOD of their department and admins can call or WhatsApp them from the app and mark them as contacted.
 
 ## Backoffice (HOD and head pastor)
 
@@ -82,7 +82,7 @@ For workers who can't scan (no phone, dead battery, camera problems):
 ## Worker side
 
 - **Sign in**: phone number then a 6-digit SMS code, or Google. Google works only when its email is on an existing worker's record.
-- **Home**: today's service and sign-in status, the Scan button, this month's attendance, on-time rate, next duty, "Send excuse".
+- **Home**: today's service and sign-in status, the Scan button, this month's attendance, on-time rate, next service, "Send excuse".
 - **Scan**, then **Recognised**.
 - **My record**: attended / late / excused counts and the recent services list.
 

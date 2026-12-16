@@ -78,19 +78,28 @@ POST /checkins                token, location  worker: sign in by scan -> attend
 POST /checkins/manual         userId, serviceId usher: sign someone in
 GET  /workers/search?q=&serviceId=             usher/admin: by worker_code or name
 
-GET  /me/attendance                            worker's own record
-POST /excuses                 serviceId, reason
-PATCH /excuses/:id            status           HOD/admin
+GET  /me/attendance?period=3m|year             worker's own record
+GET  /me/upcoming                              coming services with the caller's excuse
+POST /excuses                 serviceId, reason before the service starts; again to change it
+GET  /excuses                                  HOD (own dept) / admin
+PATCH /excuses/:id            status           HOD (own dept) / admin, never their own
 
-GET  /dashboard/overview?serviceId=            admin: totals + departments
+GET  /dashboard/overview?serviceId=            HOD (own dept) / admin: totals, departments, trend
 GET  /departments/:id/attendance?serviceId=    HOD (own) / admin
 GET  /follow-ups                               HOD (own dept) / admin
-POST /follow-ups              userId, note
+POST /follow-ups              userId, note     HOD (own dept) / admin: mark as contacted
 
 GET, POST /services, PUT, DELETE /services/:id  admin. POST takes weeks to repeat weekly
-CRUD /admin/departments, /admin/workers
-GET  /reports/attendance.csv?from=&to=
+GET, POST /workers, PUT /workers/:id           admin
+PUT  /workers/:id/status      active | inactive admin
+GET  /departments/manage                       admin: with HOD and worker counts
+POST /departments, PUT, DELETE /departments/:id admin. DELETE only when unused
+GET  /reports/attendance.csv?from=&to=         HOD (own dept) / admin, up to a year
 ```
+
+Who was expected at a service, and how it went, is worked out in one place: `apps/api/src/roster.ts`. People aren't expected at services from before they were approved or after they were deactivated, and the head pastor isn't counted.
+
+An admin can't edit or deactivate another admin or the head pastor, because whoever sets a phone number can sign in as that person. Changing a phone number or email, or deactivating someone, signs them out everywhere.
 
 Every route validates input with Zod, checks the session, account status and role, and scopes by department for HODs.
 
@@ -100,7 +109,7 @@ Better Auth with phone-number OTP (SMS through Termii) and Google. Google never 
 
 ## Jobs (pg-boss)
 
-Not needed yet: services open and close by the clock. From Phase 3: compute follow-ups; weekly HOD summaries; later, push reminders for the mobile app.
+Not needed yet: services open and close by the clock, and follow-ups are worked out when asked for. Later: weekly HOD summaries; later, push reminders for the mobile app.
 
 ## Hosting
 

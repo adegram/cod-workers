@@ -36,7 +36,7 @@ export async function reset() {
   sent.length = 0;
   clock.now = null;
   await db.execute(
-    sql`truncate attendance, services, otp_codes, verifications, accounts, sessions, users, departments cascade`,
+    sql`truncate follow_ups, excuses, attendance, services, otp_codes, verifications, accounts, sessions, users, departments cascade`,
   );
 }
 

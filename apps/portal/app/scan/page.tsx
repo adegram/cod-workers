@@ -23,7 +23,10 @@ export default function ScanPage() {
   const checkIn = useMutation({
     mutationFn: async (token: string) =>
       api<CheckInResult>("/checkins", "POST", { token, location: await getLocation() }),
-    onSuccess: () => client.invalidateQueries({ queryKey: todayQuery.queryKey }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: todayQuery.queryKey });
+      void client.invalidateQueries({ queryKey: ["my-record"] });
+    },
     onError: () => {
       setPaused(true);
       setTimeout(() => setPaused(false), 2_500);

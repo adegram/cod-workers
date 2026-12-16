@@ -18,21 +18,33 @@ export const otpCodeSchema = z.string().regex(/^\d{6}$/, "Enter the 6-digit code
 export const otpRequestSchema = z.object({ phone: phoneSchema });
 export const otpVerifySchema = z.object({ phone: phoneSchema, code: otpCodeSchema });
 
-const signUpFields = z.object({
+const person = {
   fullName: z
     .string()
     .trim()
-    .min(3, "Enter your full name")
+    .min(3, "Enter the full name")
     .max(100)
-    .regex(/\S\s+\S/, "Enter your first name and surname"),
+    .regex(/\S\s+\S/, "Enter a first name and surname"),
   phone: phoneSchema,
-  email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address")),
+  position: z.preprocess(blankToUndefined, z.string().trim().max(60).optional()),
+  whatsapp: z.preprocess(blankToUndefined, phoneSchema.optional()),
+};
+const email = z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address"));
+
+const signUpFields = z.object({
+  ...person,
+  email,
   /** Null means "Others": otherDepartment holds what they typed. */
   departmentId: z.uuid("Choose your department").nullable(),
   otherDepartment: z.preprocess(blankToUndefined, z.string().trim().max(60).optional()),
-  position: z.preprocess(blankToUndefined, z.string().trim().max(60).optional()),
-  whatsapp: z.preprocess(blankToUndefined, phoneSchema.optional()),
   consent: z.literal(true, "Please agree before you continue"),
+});
+
+/** A worker's record as admins edit it. Not everyone has an email address. */
+export const workerFields = z.object({
+  ...person,
+  email: z.preprocess(blankToUndefined, email.optional()),
+  departmentId: z.uuid("Choose a department"),
 });
 
 const needsOther = (v: { departmentId: string | null; otherDepartment?: string | undefined }) =>

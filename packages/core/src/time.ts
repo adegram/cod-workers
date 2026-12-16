@@ -69,3 +69,6 @@ export function formatDate(at: Date | string, style: "short" | "long" = "short")
   ) as Record<string, string>;
   return long ? `${p.weekday}, ${p.day} ${p.month} ${p.year}` : `${p.weekday} ${p.day} ${p.month}`;
 }
+
+/** 20 Dec */
+export const formatDay = (at: Date | string) => formatDate(at).split(" ").slice(1).join(" ");

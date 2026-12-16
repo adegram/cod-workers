@@ -1,16 +1,15 @@
 import {
   attendanceStatus,
   type CheckInResult,
-  isSunday,
-  localDate,
   minutesLate,
   type Service,
   servicePhase,
   type SignedIn,
 } from "@cod/core";
 import { attendance, type Db, departments, services, users } from "@cod/db";
-import { and, asc, eq, gte, lte } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { AppError, notFound } from "./errors.ts";
+import { loadRoster, sundaysOf } from "./roster.ts";
 
 type ServiceRow = typeof services.$inferSelect;
 type AttendanceRow = typeof attendance.$inferSelect;
@@ -87,39 +86,19 @@ export async function recordAttendance(
       department: worker.department,
       position: worker.user.position,
     },
-    lastSundays: await lastSundays(db, worker.user, now),
+    lastSundays: await lastSundays(db, worker.user.id, now),
   };
 }
 
-/**
- * The last 8 Sundays that count for this person, oldest first. Missing any service
- * that has closed makes the whole Sunday an absence.
- */
-async function lastSundays(db: Db, user: typeof users.$inferSelect, now: Date) {
-  const rows = await db
-    .select({ service: services, attendanceId: attendance.id })
-    .from(services)
-    .leftJoin(
-      attendance,
-      and(eq(attendance.serviceId, services.id), eq(attendance.userId, user.id)),
-    )
-    .where(
-      and(
-        gte(services.startsAt, new Date(now.getTime() - 120 * 24 * 60 * 60 * 1000)),
-        lte(services.opensAt, now),
-        // Services from before they joined don't count against them.
-        user.approvedAt ? gte(services.closesAt, user.approvedAt) : undefined,
-      ),
-    )
-    .orderBy(asc(services.startsAt));
-
-  const sundays = new Map<string, boolean>();
-  for (const { service, attendanceId } of rows) {
-    const date = localDate(service.startsAt);
-    if (!isSunday(date)) continue;
-    const attended = attendanceId !== null;
-    if (!attended && servicePhase(service, now) !== "closed") continue;
-    sundays.set(date, (sundays.get(date) ?? true) && attended);
-  }
-  return [...sundays.values()].slice(-8);
+/** The last 8 Sundays that count for this person, oldest first. True means they attended. */
+async function lastSundays(db: Db, userId: string, now: Date) {
+  const entries = await loadRoster(db, now, {
+    from: new Date(now.getTime() - 120 * 24 * 60 * 60 * 1000),
+    to: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+    userId,
+    scope: "all",
+  });
+  return sundaysOf(entries)
+    .slice(-8)
+    .map((s) => s.result === "attended");
 }

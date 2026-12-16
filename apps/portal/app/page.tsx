@@ -1,13 +1,19 @@
 "use client";
 
 import { Avatar, Button, configQuery, ErrorText, todayQuery, TopBar, useMe } from "@cod/ui";
-import { isAdmin, worksTheDoor } from "@cod/core";
+import { isAdmin, localTime, worksTheDoor } from "@cod/core";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { MyCards } from "@/components/my-cards";
 import { TodayCard } from "@/components/today-card";
 
-const roleNames = { worker: "Worker", usher: "Usher", admin: "Admin", head_pastor: "Head pastor" };
+const roleNames = { usher: "Usher", admin: "Admin", head_pastor: "Head pastor" };
+
+function greeting() {
+  const hour = Number(localTime(new Date()).slice(0, 2));
+  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+}
 
 export default function HomePage() {
   const { me, error, refetch } = useMe();
@@ -40,7 +46,23 @@ export default function HomePage() {
         )}
         {me?.status === "active" && (
           <>
-            <h1 className="pt-1 font-heading text-2xl font-bold">Welcome</h1>
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-muted">{greeting()},</p>
+                <h1 className="truncate font-heading text-2xl font-bold">{me.fullName}</h1>
+                <p className="text-sm text-muted">
+                  {[
+                    me.workerCode,
+                    me.department?.name,
+                    me.hodOf.length > 0 && "HOD",
+                    me.role !== "worker" && roleNames[me.role],
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+              <Avatar name={me.fullName} />
+            </div>
             <ErrorText>{today.error?.message}</ErrorText>
             {today.data?.map((service) => (
               <TodayCard key={service.id} service={service} />
@@ -50,25 +72,7 @@ export default function HomePage() {
                 There&apos;s no service today.
               </p>
             )}
-            <section className="flex items-center gap-4 rounded-card border border-line bg-card p-5">
-              <Avatar name={me.fullName} />
-              <div className="space-y-1">
-                <p className="text-lg font-semibold">{me.fullName}</p>
-                <p className="text-sm text-muted">
-                  {[
-                    me.department?.name,
-                    me.position,
-                    me.hodOf.length > 0 && "HOD",
-                    (me.role !== "worker" || me.hodOf.length === 0) && roleNames[me.role],
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                <p className="inline-block rounded-md bg-excused-soft px-2.5 py-1 text-sm font-semibold">
-                  {me.workerCode}
-                </p>
-              </div>
-            </section>
+            <MyCards />
             {worksTheDoor(me.role) && (
               <Link
                 href="/usher"

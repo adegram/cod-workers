@@ -15,7 +15,7 @@ import {
 } from "@cod/core";
 import { eq, sql } from "drizzle-orm";
 import { withDb } from "./cli.ts";
-import { attendance, departments, services, users } from "./index.ts";
+import { attendance, departments, excuses, followUps, services, users } from "./index.ts";
 import { setUpParish } from "./setup.ts";
 
 const host = new URL(process.env.DATABASE_URL ?? "postgres://unset").hostname;
@@ -145,11 +145,22 @@ await withDb(async (db) => {
 
     // Eight past Sundays with believable attendance, the same on every run.
     const workers = await tx.select().from(users).where(eq(users.status, "active"));
+    // A few people have been away for the latest Sundays, so there's someone to follow up.
+    const away: Record<string, number> = {
+      "Kunle Bamidele": 4,
+      "Ngozi Umeh": 3,
+      "Samuel Ojo": 3,
+      "Grace Etim": 3,
+    };
+    const idOf = (name: string) => workers.find((w) => w.name === name)!.id;
+    const ushers = workers.filter((w) => w.role === "usher");
+    const past = [];
     for (let week = 0; week < 8; week++) {
       const service = await add("First Service", addDays(sunday, -7 * week));
+      past.push(service);
       const rows = workers.flatMap((worker, i) => {
         const roll = (i * 7 + week * 13 + i * week) % 20;
-        if (worker.role === "head_pastor" || roll < 2) return [];
+        if (worker.role === "head_pastor" || roll < 2 || week < (away[worker.name] ?? 0)) return [];
         const minutes = roll < 5 ? roll * 4 : -roll * 4;
         const checkedInAt = new Date(service.lateAfter.getTime() + minutes * 60_000);
         return {
@@ -158,7 +169,9 @@ await withDb(async (db) => {
           departmentId: worker.departmentId,
           checkedInAt,
           status: attendanceStatus(checkedInAt, service.lateAfter),
-          method: "qr" as const,
+          ...(roll === 7
+            ? { method: "usher" as const, recordedBy: ushers[0]!.id }
+            : { method: "qr" as const }),
         };
       });
       await tx.insert(attendance).values(rows);
@@ -166,7 +179,25 @@ await withDb(async (db) => {
     // Open all day, so check-in can be tried whenever you run this.
     await add("Practice Service", today, { opens: "00:00", closes: "23:59" });
     const upcoming = addDays(sunday, 7);
-    await add("First Service", upcoming === today ? addDays(upcoming, 7) : upcoming);
+    const coming = await add("First Service", upcoming === today ? addDays(upcoming, 7) : upcoming);
+
+    const decided = { decidedBy: idOf("Kayode Ade"), decidedAt: new Date() };
+    await tx.insert(excuses).values([
+      ...past.slice(0, 3).map((service) => ({
+        serviceId: service.id,
+        userId: idOf("Grace Etim"),
+        reason: "Travelling for work",
+        status: "approved" as const,
+        ...decided,
+      })),
+      { serviceId: coming.id, userId: idOf("Esther Olamide"), reason: "Travelling to Ibadan" },
+      { serviceId: coming.id, userId: idOf("Tobi Salami"), reason: "Exams" },
+    ]);
+    await tx.insert(followUps).values({
+      userId: idOf("Samuel Ojo"),
+      contactedBy: idOf("Bukola Martins"),
+      note: "Unwell, hopes to be back next week",
+    });
   });
 
   const rows = await db
