@@ -1,6 +1,6 @@
 "use client";
 
-import { isAdmin, type Me, parish, worksTheDoor } from "@cod/core";
+import { isAdmin, type Me, parish } from "@cod/core";
 import { Avatar, cn, configQuery, ErrorText, Logo, useMe, useSignOut } from "@cod/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Menu, X } from "lucide-react";
@@ -20,11 +20,11 @@ const pages = [
   { href: "/workers", label: "Workers", allows: admin },
   { href: "/departments", label: "Departments", allows: admin },
   { href: "/services", label: "Services", allows: admin },
-  { href: "/display", label: "Entrance screen", allows: (me: Me) => worksTheDoor(me.role) },
+  { href: "/display", label: "Entrance screen", allows: admin },
   { href: "/reports", label: "Reports", allows: leads },
 ];
 
-export const pagesFor = (me: Me) =>
+const pagesFor = (me: Me) =>
   me.status === "active" ? pages.filter((page) => page.allows(me)) : [];
 
 /**
@@ -140,7 +140,7 @@ const NoAccess = ({ portalUrl }: { portalUrl?: string }) => (
   <section className="space-y-4 pt-4">
     <h1 className="font-heading text-2xl font-bold">You don&apos;t have access to this</h1>
     <p className="leading-relaxed text-muted">
-      The backoffice is for HODs, admins and the head pastor. The head pastor gives access.
+      Only the head pastor and the admin can use the backoffice.
     </p>
     {portalUrl && (
       <a

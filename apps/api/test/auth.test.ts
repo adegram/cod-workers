@@ -280,8 +280,18 @@ describe("Google sign-in", () => {
     expect(account).toMatchObject({ accessToken: null, refreshToken: null, idToken: null });
   });
 
-  it("returns people to the backoffice when they started there", async () => {
-    const user = await addUser({ email: "ada@example.com" });
+  it("keeps ordinary workers out of the backoffice", async () => {
+    await addUser({ email: "ada@example.com" });
+    const { location, cookie } = await google(
+      { email: "ada@example.com", email_verified: true },
+      "http://localhost:3001",
+    );
+    expect(location).toBe("http://localhost:3001/sign-in?error=no_backoffice_access");
+    expect((await api("GET", "/me", { cookie })).status).toBe(401);
+  });
+
+  it("returns an admin to the backoffice when they started there", async () => {
+    const user = await addUser({ email: "ada@example.com", role: "admin" });
     const { location, cookie } = await google(
       { email: "ada@example.com", email_verified: true },
       "http://localhost:3001",
@@ -308,6 +318,7 @@ it("tells the web apps where each other lives, and no secrets", async () => {
   expect((await api("GET", "/config")).json).toEqual({
     google: true,
     geofence: true,
+    leaderRoles: true,
     portalUrl: "http://localhost:3000",
     backofficeUrl: "http://localhost:3001",
   });

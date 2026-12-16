@@ -191,8 +191,8 @@ export function SignUpForm() {
           checked={form.consent}
           onChange={(e) => set({ consent: e.target.checked })}
         />
-        I agree that {parish.name} may keep these details and my attendance, and that my HOD and
-        church admins can see them.
+        I agree that {parish.name} may keep these details and my attendance, and that church leaders
+        and admins can see them.
       </label>
       <ErrorText>
         {formError ??

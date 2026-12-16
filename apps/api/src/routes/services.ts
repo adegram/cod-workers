@@ -25,7 +25,6 @@ export function serviceRoutes(deps: Deps) {
   const { db, env, now } = deps;
   const active = [requireSession(deps), requireActive] as const;
   const admins = requireRole("admin", "head_pastor");
-  const door = requireRole("usher", "admin", "head_pastor");
 
   const findService = async (id: string) => {
     const [service] = await db.select().from(services).where(eq(services.id, id));
@@ -139,7 +138,7 @@ export function serviceRoutes(deps: Deps) {
         return c.json({ ok: true });
       })
 
-      .get("/:id/qr", ...active, door, validate("param", idParamSchema), async (c) => {
+      .get("/:id/qr", ...active, admins, validate("param", idParamSchema), async (c) => {
         const at = now();
         const service = toService(await findService(c.req.valid("param").id), at);
         if (service.phase !== "open") {
@@ -149,7 +148,7 @@ export function serviceRoutes(deps: Deps) {
         return c.json(createQrToken(env.BETTER_AUTH_SECRET, service.id, at) satisfies QrCode);
       })
 
-      .get("/:id/live", ...active, door, validate("param", idParamSchema), async (c) => {
+      .get("/:id/live", ...active, admins, validate("param", idParamSchema), async (c) => {
         const service = await findService(c.req.valid("param").id);
         const here = eq(attendance.serviceId, service.id);
         const [expected, totals, recent] = await Promise.all([

@@ -1,25 +1,16 @@
 "use client";
 
 import { formatDate, formatDay, formatTime, isAdmin, type Me, type Overview } from "@cod/core";
-import { api, cn, ErrorText, Select, useMe } from "@cod/ui";
+import { api, cn, ErrorText, Select } from "@cod/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type ReactNode, Suspense, useEffect } from "react";
+import { type ReactNode, Suspense } from "react";
 import { FollowUpList, followUpsQuery } from "@/components/follow-up-list";
 import { Empty, PageTitle } from "@/components/page-title";
-import { pagesFor, scopeName, Shell } from "@/components/shell";
+import { scopeName, Shell } from "@/components/shell";
 
 export default function OverviewPage() {
-  const router = useRouter();
-  const { me } = useMe();
-  // Ushers who aren't leaders only come here for the entrance screen.
-  const first = me && pagesFor(me)[0]?.href;
-  const elsewhere = first && first !== "/" ? first : undefined;
-  useEffect(() => {
-    if (elsewhere) router.replace(elsewhere);
-  }, [elsewhere, router]);
-  if (elsewhere) return null;
   return (
     <Shell wide>
       {(me) => (

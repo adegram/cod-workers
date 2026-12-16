@@ -42,7 +42,7 @@ const everything = { from: new Date(0), to: new Date("9999-01-01") };
  * only ever gets their own department.
  */
 export function leaderRoutes(deps: Deps) {
-  const { db, now } = deps;
+  const { db, env, now } = deps;
   const leaders = [requireSession(deps), requireActive, requireLeader] as const;
   const hod = alias(users, "hod");
 
@@ -58,13 +58,15 @@ export function leaderRoutes(deps: Deps) {
     return service ?? null;
   };
 
-  const departmentsIn = (scope: Scope) =>
-    db
+  const departmentsIn = async (scope: Scope) => {
+    const rows = await db
       .select({ id: departments.id, name: departments.name, hod: hod.name })
       .from(departments)
       .leftJoin(hod, eq(hod.id, departments.hodUserId))
       .where(scope === "all" ? undefined : inArray(departments.id, scope))
       .orderBy(asc(departments.name));
+    return env.LEADER_ROLES_ENABLED ? rows : rows.map((d) => ({ ...d, hod: null }));
+  };
 
   /** Each person's run of missed Sundays, up to now. */
   const missedRuns = async (scope: Scope, at: Date) => {

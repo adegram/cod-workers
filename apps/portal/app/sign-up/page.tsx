@@ -6,7 +6,7 @@ export default function SignUpPage() {
     <AuthShell
       product="Workers Portal"
       title="Join the workers"
-      intro="Fill this in once. Your HOD or an admin will approve you."
+      intro="Fill this in once. An admin will approve you."
     >
       <SignUpForm />
     </AuthShell>

@@ -15,6 +15,8 @@ const source = {
   SMS_PROVIDER: "console",
   GOOGLE_CLIENT_ID: "test-client",
   GOOGLE_CLIENT_SECRET: "test-client-secret",
+  // Off in real use for now; on here so the saved features stay tested.
+  LEADER_ROLES_ENABLED: "true",
   CHURCH_LATITUDE: "6.5",
   CHURCH_LONGITUDE: "3.4",
 };

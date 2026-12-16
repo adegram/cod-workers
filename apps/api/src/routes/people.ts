@@ -35,7 +35,7 @@ const pendingFor = (user: CurrentUser) => {
 };
 
 export function peopleRoutes(deps: Deps) {
-  const { db } = deps;
+  const { db, env } = deps;
   const session = requireSession(deps);
 
   return (
@@ -166,6 +166,7 @@ export function peopleRoutes(deps: Deps) {
         validate("param", idParamSchema),
         validate("json", setHodSchema),
         async (c) => {
+          if (!env.LEADER_ROLES_ENABLED) throw forbidden();
           const { userId } = c.req.valid("json");
           if (
             userId &&
@@ -200,7 +201,9 @@ export function peopleRoutes(deps: Deps) {
               .where(and(eq(users.id, id), eq(users.status, "active")))
               .for("update");
             if (!person) throw notFound("Worker");
-            if (!canChangeRole(c.get("user").role, person.role, role)) throw forbidden();
+            // With leader roles off, the head pastor can't give out admin access either.
+            const actor = env.LEADER_ROLES_ENABLED ? c.get("user").role : "admin";
+            if (!canChangeRole(actor, person.role, role)) throw forbidden();
             await tx.update(users).set({ role }).where(eq(users.id, id));
           });
           return c.json({ ok: true });

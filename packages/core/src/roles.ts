@@ -7,7 +7,7 @@ export type UserStatus = (typeof userStatuses)[number];
 /** Admins and the head pastor see every department. */
 export const isAdmin = (role: Role) => role === "admin" || role === "head_pastor";
 
-/** Ushers and admins sign others in and run the entrance screen. */
+/** Ushers and admins can sign in workers who can't scan. */
 export const worksTheDoor = (role: Role) => role === "usher" || isAdmin(role);
 
 /**

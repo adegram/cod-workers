@@ -1,5 +1,6 @@
 import { accounts, type Db, sessions, users, verifications } from "@cod/db";
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { phoneNumber } from "better-auth/plugins";
 import type { Env } from "./env.ts";
@@ -14,7 +15,14 @@ const DAY = 60 * 60 * 24;
  * Each web app gets its own instance because Google must return people to the app they
  * came from. Accounts and sessions are shared, so either instance can read any session.
  */
-export function createAuth(env: Env, db: Db, otp: Otp, siteUrl: string) {
+export function createAuth(
+  env: Env,
+  db: Db,
+  otp: Otp,
+  siteUrl: string,
+  /** Decides who may sign in to this app at all. Everyone, if left out. */
+  maySignIn?: (userId: string) => Promise<boolean>,
+) {
   const google =
     env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
       ? {
@@ -45,6 +53,15 @@ export function createAuth(env: Env, db: Db, otp: Otp, siteUrl: string) {
       accountLinking: { enabled: true, requireLocalEmailVerified: false },
     },
     databaseHooks: {
+      session: {
+        create: {
+          before: async (session) => {
+            if (maySignIn && !(await maySignIn(session.userId))) {
+              throw new APIError("FORBIDDEN", { message: "Not allowed to sign in here" });
+            }
+          },
+        },
+      },
       account: {
         create: {
           // We only need to know who they are, so Google's tokens are never stored.

@@ -39,11 +39,18 @@ export function authRoutes({ env, db, auth, portal, backoffice, otp, sendSms }: 
 
   /** Trades a valid code for a session cookie. */
   const startSession = async (c: Context, phone: string, code: string) => {
-    const response = await auth.api.verifyPhoneNumber({
+    const response = await pickSite(c, portal, backoffice).auth.api.verifyPhoneNumber({
       body: { phoneNumber: phone, code },
       headers: c.req.raw.headers,
       asResponse: true,
     });
+    if (response.status === 403) {
+      throw new AppError(
+        403,
+        "no_backoffice_access",
+        "Only the head pastor and the admin can sign in here. Please use the Workers Portal",
+      );
+    }
     if (!response.ok) throw badCode();
     for (const cookie of response.headers.getSetCookie()) {
       c.header("set-cookie", cookie, { append: true });
@@ -138,7 +145,13 @@ export function authRoutes({ env, db, auth, portal, backoffice, otp, sendSms }: 
         const { url } = (await response.json()) as { url: string };
         return c.json({ url });
       })
-      .get("/callback/google", (c) => pickSite(c, portal, backoffice).auth.handler(c.req.raw))
+      .get("/callback/google", async (c) => {
+        const site = pickSite(c, portal, backoffice);
+        const response = await site.auth.handler(c.req.raw);
+        return response.status === 403
+          ? c.redirect(`${site.url}/sign-in?error=no_backoffice_access`)
+          : response;
+      })
 
       .post("/sign-out", async (c) => {
         const response = await auth.api.signOut({ headers: c.req.raw.headers, asResponse: true });

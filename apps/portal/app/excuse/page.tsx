@@ -16,7 +16,7 @@ export default function ExcusePage() {
       <BackBar title="Send an excuse" />
       <main className="mx-auto max-w-2xl space-y-4 p-5">
         <p className="leading-relaxed text-muted">
-          Choose the service you can&apos;t make. Your HOD or an admin will see your reason.
+          Choose the service you can&apos;t make. An admin will see your reason.
         </p>
         <ErrorText>{error?.message}</ErrorText>
         {!data && !error && <p className="text-muted">Loading…</p>}
@@ -44,7 +44,7 @@ export default function ExcusePage() {
 const statuses = {
   pending: "Waiting for a decision",
   approved: "Approved",
-  declined: "Declined. Please speak to your HOD",
+  declined: "Declined. Please speak to an admin",
 };
 
 function ServiceItem(props: {

@@ -70,6 +70,8 @@ export type SiteConfig = {
   google: boolean;
   /** Whether signing in by QR needs the phone's location. */
   geofence: boolean;
+  /** Whether the head pastor can appoint HODs and give admin access. */
+  leaderRoles: boolean;
   portalUrl: string;
   backofficeUrl: string;
 };

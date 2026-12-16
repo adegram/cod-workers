@@ -21,7 +21,12 @@ const envSchema = z
     TERMII_BASE_URL: z.url().default("https://api.ng.termii.com"),
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,
-    /** Where the geofence is centred. Off when unset, which production doesn't allow. */
+    /**
+     * HODs, and the head pastor giving out admin access. Saved for a later update: until
+     * then only the head pastor and the admin can use the backoffice.
+     */
+    LEADER_ROLES_ENABLED: z.preprocess(blankToUndefined, z.stringbool().default(false)),
+    /** Where the geofence is centred. Off when unset: it's planned for a later update. */
     CHURCH_LATITUDE: optionalNumber(-90, 90),
     CHURCH_LONGITUDE: optionalNumber(-180, 180),
     CHURCH_RADIUS_M: z.coerce.number().min(20).max(2000).default(150),
@@ -37,9 +42,6 @@ const envSchema = z
   })
   .refine((e) => (e.CHURCH_LATITUDE === undefined) === (e.CHURCH_LONGITUDE === undefined), {
     message: "Set both CHURCH_LATITUDE and CHURCH_LONGITUDE, or neither",
-  })
-  .refine((e) => e.NODE_ENV !== "production" || e.CHURCH_LATITUDE !== undefined, {
-    message: "CHURCH_LATITUDE and CHURCH_LONGITUDE are required in production",
   })
   .transform((e) => ({
     ...e,

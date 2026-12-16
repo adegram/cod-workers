@@ -108,7 +108,7 @@ export function myRoutes(deps: Deps) {
         const [service] = await db.select().from(services).where(eq(services.id, serviceId));
         if (!service) throw notFound("Service");
         if (service.startsAt <= now()) {
-          throw new AppError(409, "too_late", "This service has started. Please speak to your HOD");
+          throw new AppError(409, "too_late", "This service has started. Please speak to an admin");
         }
         if (await findAttendance(db, serviceId, userId)) {
           throw new AppError(409, "already_signed_in", "You're already signed in to this service");

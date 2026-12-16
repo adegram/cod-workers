@@ -32,10 +32,8 @@ export default function HomePage() {
             </h1>
             <p className="leading-relaxed text-muted">
               {me.status === "pending"
-                ? `Thank you, ${me.fullName}. ${
-                    me.department ? `The ${me.department.name} HOD or an admin` : "An admin"
-                  } needs to approve you before you can sign in to services.`
-                : "Please speak to your HOD or a church admin."}
+                ? `Thank you, ${me.fullName}. An admin needs to approve you before you can sign in to services.`
+                : "Please speak to a church admin."}
             </p>
             {me.status === "pending" && (
               <Button variant="navy" onClick={() => void refetch()}>

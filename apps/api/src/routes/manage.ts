@@ -34,7 +34,7 @@ function explain(error: unknown): never {
 
 /** Workers and departments, for admins and the head pastor. */
 export function manageRoutes(deps: Deps) {
-  const { db, now } = deps;
+  const { db, env, now } = deps;
   const admins = [
     requireSession(deps),
     requireActive,
@@ -178,7 +178,12 @@ export function manageRoutes(deps: Deps) {
         .from(departments)
         .leftJoin(hod, eq(hod.id, departments.hodUserId))
         .orderBy(asc(departments.name));
-      return c.json(rows satisfies DepartmentRow[]);
+      return c.json(
+        rows.map((d) => ({
+          ...d,
+          hod: env.LEADER_ROLES_ENABLED ? d.hod : null,
+        })) satisfies DepartmentRow[],
+      );
     })
 
     .post("/departments", ...admins, validate("json", departmentSchema), async (c) => {

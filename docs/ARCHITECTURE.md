@@ -45,10 +45,10 @@ Absent is not stored per row: it is every active worker with no attendance row f
 
 ## QR tokens
 
-- The entrance display asks the API for the current token every 10 s: `GET /services/:id/qr` (admin or usher session), and shows each one only until it runs out.
+- The entrance display asks the API for the current token every 10 s: `GET /services/:id/qr` (admin session), and shows each one only until it runs out.
 - Token = `serviceId.window.signature`, where `window = floor(unixSeconds / 10)` and `signature = HMAC-SHA256(secret, serviceId + window)`. The secret is kept in env/secret storage.
 - On check-in, the server accepts the current window, plus the previous one for its first 5 seconds, and only while the service is open.
-- The check-in also carries the phone's location. The server checks it against the church's coordinates and radius, and does not store it. The point and radius come from `CHURCH_LATITUDE`, `CHURCH_LONGITUDE` and `CHURCH_RADIUS_M`; production won't start without them, and development runs without a geofence when they're empty. At most 100 m of the phone's own reported uncertainty is allowed for.
+- The check-in also carries the phone's location. The server checks it against the church's coordinates and radius, and does not store it. The point and radius come from `CHURCH_LATITUDE`, `CHURCH_LONGITUDE` and `CHURCH_RADIUS_M`; without them there is no geofence. At most 100 m of the phone's own reported uncertainty is allowed for.
 - Someone already signed in who scans again just sees their record.
 - Sign/verify lives in `packages/core`, so the web display and a future mobile kiosk behave the same.
 
@@ -72,8 +72,8 @@ PUT  /departments/:id/hod     userId | null    head pastor
 PUT  /workers/:id/role        role             admin (worker/usher); head pastor (admin)
 
 GET  /services/today                           with the caller's own sign-in
-GET  /services/:id/qr                          admin/usher: current token
-GET  /services/:id/live                        admin/usher: counts and latest sign-ins
+GET  /services/:id/qr                          admin: current token
+GET  /services/:id/live                        admin: counts and latest sign-ins
 POST /checkins                token, location  worker: sign in by scan -> attendance + profile
 POST /checkins/manual         userId, serviceId usher: sign someone in
 GET  /workers/search?q=&serviceId=             usher/admin: by worker_code or name
@@ -103,6 +103,15 @@ An admin can't edit or deactivate another admin or the head pastor, because whoe
 
 Every route validates input with Zod, checks the session, account status and role, and scopes by department for HODs.
 
+### Switched off for now
+
+- `LEADER_ROLES_ENABLED` (default off): while off, nobody is treated as an HOD whatever `departments.hod_user_id` says, `PUT /departments/:id/hod` is refused, and nobody can give or remove admin access. So routes marked HOD are for admins only.
+- The geofence is off while `CHURCH_LATITUDE` and `CHURCH_LONGITUDE` are empty.
+
+The backoffice refuses to start a session for anyone who may not use it (`mayUseBackoffice`), by phone or Google. Routes check roles as well.
+
+`/config` tells the web apps which are on. `apps/api/test/launch.test.ts` tests the app as it runs now; the other API tests run with both on.
+
 ## Auth
 
 Better Auth with phone-number OTP (SMS through Termii) and Google. Google never creates an account: it only signs in a worker whose record already has that email. Sessions are 90-day rolling cookies; each web app proxies `/api/*` to the API so they stay first-party. The portal and the backoffice have separate addresses, so people sign in once on each (on localhost they share a cookie, because cookies ignore ports). Role and status are read from the database on every request. OTP requests are limited per phone and, loosely, per IP (church Wi-Fi shares one address).
@@ -116,6 +125,8 @@ Not needed yet: services open and close by the clock, and follow-ups are worked 
 Portal and backoffice as two Vercel projects, with root directories `apps/portal` and `apps/backoffice`. API in a container (Fly.io or AWS App Runner) in the same region as the database (Neon, Frankfurt). Sentry for errors. GitHub Actions: lint, typecheck, test, build.
 
 ## Phases
+
+What is done and what is left: `docs/PROGRESS.md`.
 
 1. **Foundation**: monorepo, DB schema + migrations + seed (12 departments, head pastor, sample workers), auth with phone OTP and Google, worker sign-up and approval, `/me`, roles.
 2. **Check-in**: services, entrance display with rotating QR, scan + recognised flow, geofence, usher sign-in by ID or name, tests for the rules.

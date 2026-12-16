@@ -1,5 +1,7 @@
 # Product spec: City of David Workers Portal
 
+> **For now:** HODs, the head pastor's super admin powers and the geofence are built but switched off, for a later update. Only the head pastor and the admin use the backoffice, with the same access to every department, and they do everything described below for HODs. Everyone else, HODs and ushers included, uses the Workers Portal and is refused at the backoffice sign-in. The usher at the entrance uses the admin account to show the QR code there. The admin account is created with `pnpm db:setup`, not in the app.
+
 ## Problem
 
 Workers (choir, ushers, media, children's church, protocol, sanctuary, prayer, follow-up, …) sign a paper book at each service. Leaders can't easily see who came, who was late, or who has been missing for weeks.
@@ -34,12 +36,12 @@ Sunday School, Choir, Usher, Evangelism, Counselling, Prayer, Sanitation, Media,
 1. A new worker opens **Sign up** and enters: full name, phone number, email address, department (or Others), position in the department (optional), WhatsApp number if different (optional), and agrees to how their data is used.
 2. They confirm the phone number with a 6-digit SMS code.
 3. The account is created as **pending**. They see a "waiting for approval" screen and nothing else.
-4. The department's HOD or an admin approves or declines. On approval the worker gets the next Worker ID (for example COD-0215).
+4. The admin or the head pastor approves or declines (and the department's HOD, once HODs are switched on). Sign-in codes always go to the phone number of the account being signed in to. On approval the worker gets the next Worker ID (for example COD-0215).
 
 ## Core flow: signing in at a service
 
 1. Before a service, an admin creates (or a schedule generates) the service: name, date, start time, and when sign-in opens and closes, and the late cutoff. The same service can be repeated weekly for up to a year. A Sunday service can start at any time; the default cutoff is **late after 7:30 AM**.
-2. A screen at the entrance (TV or tablet, logged in as an admin or usher device) shows a QR code that **changes every 10 seconds**. The code is a signed token for that service and time window.
+2. A screen at the entrance (TV or tablet, signed in with the admin account) shows a QR code that **changes every 10 seconds**. The code is a signed token for that service and time window.
 3. The worker opens the app, taps **Scan to sign in**, and scans the code.
 4. The server checks the token (signature, service, time window) and that the phone is at the church (see Stopping shared QR photos), records the attendance with the **server's time**, and works out the status: `on_time` if at or before the cutoff, else `late`.
 5. The app shows the **recognised** screen: tick, the worker's name, initials, department, Worker ID, time signed in, status, and the last 8 Sundays.

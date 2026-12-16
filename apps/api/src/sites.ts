@@ -5,7 +5,8 @@ export type Site = { url: string; auth: Auth };
 
 /**
  * Which web app a request came through. Both proxy /api here and pass their own host along.
- * This only picks where Google sends people back to; it never decides what they may do.
+ * This picks where Google sends people back to and whose sign-in rule applies. It never
+ * decides what a signed-in person may do: every route checks their role.
  */
 export function pickSite(c: Context, portal: Site, backoffice: Site): Site {
   const host = c.req.header("x-forwarded-host") ?? c.req.header("host");

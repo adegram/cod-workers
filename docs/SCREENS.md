@@ -44,7 +44,7 @@ Portal: 01 to 05 and 08. Backoffice: 06, 07 and both Desktop screens, plus its o
 - **Scan**: "Simulate a scan" appears in development only. It also asks for location, for the geofence.
 - **Worker home** shows "Next service" instead of "Your next duty", because there's no duty rota.
 - **My record**: "This year" counts Sundays attended out of all the Sundays in the year; "3 months" counts services.
-- **Overview** is one responsive page for 06 and Desktop 02. HODs get the same page for their own department.
+- **Overview** is one responsive page for 06 and Desktop 02. HODs get the same page for their own department, once leader roles are switched on.
 - Follow-ups, Excuses, Workers, Departments and Reports have no PNG: they follow the same style. The menu is a sidebar on wide screens. There is no parish switcher.
 - Avatars are initials only. There are no photos.
 - Department names in the designs are samples; the real list is in `PRODUCT_SPEC.md`.

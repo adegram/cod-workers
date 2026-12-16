@@ -6,6 +6,7 @@ import { HTTPException } from "hono/http-exception";
 import { createAuth } from "./auth.ts";
 import type { Env } from "./env.ts";
 import { AppError } from "./errors.ts";
+import { mayUseBackoffice } from "./middleware/access.ts";
 import { createOtp } from "./otp.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { checkInRoutes } from "./routes/checkins.ts";
@@ -18,8 +19,11 @@ import type { SendSms } from "./sms.ts";
 
 export function createApp(env: Env, db: Db, sendSms: SendSms, now = () => new Date()) {
   const otp = createOtp(db, env.BETTER_AUTH_SECRET);
-  const site = (url: string) => ({ url, auth: createAuth(env, db, otp, url) });
-  const portal = site(env.PORTAL_URL);
+  const portal = { url: env.PORTAL_URL, auth: createAuth(env, db, otp, env.PORTAL_URL) };
+  const backoffice = {
+    url: env.BACKOFFICE_URL,
+    auth: createAuth(env, db, otp, env.BACKOFFICE_URL, (id) => mayUseBackoffice(env, db, id)),
+  };
   const deps = {
     env,
     db,
@@ -27,7 +31,7 @@ export function createApp(env: Env, db: Db, sendSms: SendSms, now = () => new Da
     sendSms,
     now,
     portal,
-    backoffice: site(env.BACKOFFICE_URL),
+    backoffice,
     auth: portal.auth,
   };
   const fail = (code: string, message: string): ApiError => ({ error: { code, message } });
@@ -40,6 +44,7 @@ export function createApp(env: Env, db: Db, sendSms: SendSms, now = () => new Da
       c.json({
         google: !!env.GOOGLE_CLIENT_ID && !!env.GOOGLE_CLIENT_SECRET,
         geofence: env.church !== null,
+        leaderRoles: env.LEADER_ROLES_ENABLED,
         portalUrl: env.PORTAL_URL,
         backofficeUrl: env.BACKOFFICE_URL,
       } satisfies SiteConfig),

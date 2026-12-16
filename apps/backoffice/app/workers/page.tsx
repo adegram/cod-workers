@@ -1,7 +1,16 @@
 "use client";
 
 import { canEditWorker, formatPhone, type Me, type Role, type WorkerRow } from "@cod/core";
-import { api, Avatar, Button, departmentsQuery, ErrorText, Input, Select } from "@cod/ui";
+import {
+  api,
+  Avatar,
+  Button,
+  configQuery,
+  departmentsQuery,
+  ErrorText,
+  Input,
+  Select,
+} from "@cod/ui";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useState } from "react";
 import { Empty, PageTitle } from "@/components/page-title";
@@ -187,8 +196,13 @@ function Actions({ worker, me, onEdit }: { worker: WorkerRow; me: Me; onEdit: ()
   });
   const busy = setStatus.isPending || setRole.isPending;
   const isMe = worker.id === me.id;
-  const pastor = me.role === "head_pastor";
-  const canSetRole = !isMe && worker.role !== "head_pastor" && worker.status === "active";
+  const leaderRoles = useQuery(configQuery).data?.leaderRoles ?? false;
+  const pastor = leaderRoles && me.role === "head_pastor";
+  const canSetRole =
+    !isMe &&
+    worker.status === "active" &&
+    worker.role !== "head_pastor" &&
+    (worker.role !== "admin" || pastor);
 
   return (
     <div className="space-y-3">

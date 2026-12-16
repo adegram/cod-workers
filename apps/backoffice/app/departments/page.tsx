@@ -1,14 +1,21 @@
 "use client";
 
 import type { DepartmentRow, WorkerRow } from "@cod/core";
-import { api, Button, ErrorText, Input, Select } from "@cod/ui";
+import { api, Button, configQuery, ErrorText, Input, Select } from "@cod/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { PageTitle } from "@/components/page-title";
 import { Shell } from "@/components/shell";
 
 export default function DepartmentsPage() {
-  return <Shell>{(me) => <Departments pastor={me.role === "head_pastor"} />}</Shell>;
+  const leaderRoles = useQuery(configQuery).data?.leaderRoles ?? false;
+  return (
+    <Shell>
+      {(me) => (
+        <Departments leaderRoles={leaderRoles} pastor={leaderRoles && me.role === "head_pastor"} />
+      )}
+    </Shell>
+  );
 }
 
 /** Runs a change, then refreshes every list that shows departments. */
@@ -23,7 +30,9 @@ function useChange<T>(change: (input: T) => Promise<unknown>, after?: () => void
   });
 }
 
-function Departments({ pastor }: { pastor: boolean }) {
+type Access = { leaderRoles: boolean; pastor: boolean };
+
+function Departments({ leaderRoles, pastor }: Access) {
   const [adding, setAdding] = useState(false);
   const { data, error } = useQuery({
     queryKey: ["departments", "manage"],
@@ -42,7 +51,7 @@ function Departments({ pastor }: { pastor: boolean }) {
           </Button>
         )}
       </PageTitle>
-      {!pastor && <p className="text-muted">Only the head pastor appoints HODs.</p>}
+      {leaderRoles && !pastor && <p className="text-muted">Only the head pastor appoints HODs.</p>}
       {adding && (
         <div className="rounded-card border border-line bg-card p-4">
           <NameForm
@@ -57,7 +66,7 @@ function Departments({ pastor }: { pastor: boolean }) {
       {!data && !error && <p className="text-muted">Loading…</p>}
       <ul className="space-y-3">
         {data?.map((d) => (
-          <DepartmentItem key={d.id} department={d} pastor={pastor} />
+          <DepartmentItem key={d.id} department={d} leaderRoles={leaderRoles} pastor={pastor} />
         ))}
       </ul>
     </>
@@ -101,7 +110,11 @@ function NameForm(props: {
   );
 }
 
-function DepartmentItem({ department, pastor }: { department: DepartmentRow; pastor: boolean }) {
+function DepartmentItem({
+  department,
+  leaderRoles,
+  pastor,
+}: Access & { department: DepartmentRow }) {
   const [mode, setMode] = useState<"view" | "rename" | "hod" | "delete">("view");
   const close = () => setMode("view");
   const path = `/departments/${department.id}`;
@@ -112,7 +125,7 @@ function DepartmentItem({ department, pastor }: { department: DepartmentRow; pas
       <div>
         <p className="font-semibold">{department.name}</p>
         <p className="text-sm text-muted">
-          {department.hod ? `HOD: ${department.hod.fullName}` : "No HOD yet"} ·{" "}
+          {leaderRoles && (department.hod ? `HOD: ${department.hod.fullName} · ` : "No HOD yet · ")}
           {department.workers === 1 ? "1 worker" : `${department.workers} workers`}
         </p>
       </div>

@@ -7,8 +7,10 @@ export async function nextWorkerCode(db: DbOrTx): Promise<string> {
   return formatWorkerCode(Number(result.rows[0]!.n));
 }
 
+type Leader = { phone: string; email?: string };
+
 /** Creates the departments and the head pastor. Safe to run again. */
-export async function setUpParish(db: DbOrTx, pastor: { phone: string; email?: string }) {
+export async function setUpParish(db: DbOrTx, pastor: Leader) {
   const phone = normalizePhone(pastor.phone);
   if (!phone) throw new Error("HEAD_PASTOR_PHONE is not a valid Nigerian mobile number.");
 
@@ -28,4 +30,34 @@ export async function setUpParish(db: DbOrTx, pastor: { phone: string; email?: s
     status: "active",
     approvedAt: new Date(),
   });
+}
+
+/**
+ * Gives one person admin access. If that phone number already has an account, it becomes
+ * the admin's, so this also works for someone who signed up first. Safe to run again.
+ */
+export async function setUpAdmin(db: DbOrTx, admin: Leader & { name: string }) {
+  const phone = normalizePhone(admin.phone);
+  if (!phone) throw new Error("ADMIN_PHONE is not a valid Nigerian mobile number.");
+  const [existing] = await db.select().from(users).where(eq(users.phoneNumber, phone));
+  if (existing?.role === "head_pastor") {
+    throw new Error("ADMIN_PHONE is the head pastor's number. The admin needs their own.");
+  }
+  const access = {
+    role: "admin" as const,
+    status: "active" as const,
+    deactivatedAt: null,
+    workerCode: existing?.workerCode ?? (await nextWorkerCode(db)),
+    approvedAt: existing?.approvedAt ?? new Date(),
+  };
+  if (existing) {
+    await db.update(users).set(access).where(eq(users.id, existing.id));
+  } else {
+    await db.insert(users).values({
+      ...access,
+      name: admin.name,
+      phoneNumber: phone,
+      email: admin.email?.toLowerCase(),
+    });
+  }
 }

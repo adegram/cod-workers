@@ -3,11 +3,11 @@
 import {
   formatDate,
   formatTime,
+  isAdmin,
   type LiveFeed,
   parish,
   type QrCode,
   type TodayService,
-  worksTheDoor,
 } from "@cod/core";
 import { api, Avatar, Logo, StatusChip, todayQuery, useMe } from "@cod/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -16,10 +16,10 @@ import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState } from "react";
 import { Shell } from "@/components/shell";
 
-/** For a TV or tablet at the entrance, signed in as an usher or admin. */
+/** For a TV or tablet at the entrance, signed in with the admin account. */
 export default function DisplayPage() {
   const { me } = useMe();
-  const allowed = !!me && me.status === "active" && worksTheDoor(me.role);
+  const allowed = !!me && me.status === "active" && isAdmin(me.role);
   const today = useQuery({ ...todayQuery, refetchInterval: 15_000, enabled: allowed });
   const [chosen, setChosen] = useState<string>();
   useWakeLock();

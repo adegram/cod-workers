@@ -51,7 +51,7 @@ export function MyCards() {
       >
         <span>
           <span className="block font-semibold">Can&apos;t make a service?</span>
-          <span className="text-sm text-muted">Tell your HOD ahead of time</span>
+          <span className="text-sm text-muted">Let us know ahead of time</span>
         </span>
         <span className="flex shrink-0 items-center gap-1.5 text-sm font-semibold">
           Send excuse <ArrowRight aria-hidden className="size-4" />

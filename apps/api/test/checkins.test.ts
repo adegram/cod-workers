@@ -240,17 +240,17 @@ describe("signing in by usher", () => {
 });
 
 describe("entrance screen", () => {
-  it("shows a working code and the live feed to ushers", async () => {
+  it("shows a working code and the live feed to the admin", async () => {
     const service = await addService();
-    const usher = await signIn((await addUser({ role: "usher" })).phoneNumber);
+    const admin = await signIn((await addUser({ role: "admin" })).phoneNumber);
     const worker = await signIn((await addUser()).phoneNumber);
     clock.now = at("07:40");
-    const qr = await api("GET", `/services/${service.id}/qr`, { cookie: usher });
+    const qr = await api("GET", `/services/${service.id}/qr`, { cookie: admin });
     expect(qr.json.refreshInMs).toBe(10_000);
     const body = { token: qr.json.token, location: atChurch };
     expect((await api("POST", "/checkins", { cookie: worker, body })).status).toBe(200);
     expect(
-      (await api("GET", `/services/${service.id}/live`, { cookie: usher })).json,
+      (await api("GET", `/services/${service.id}/live`, { cookie: admin })).json,
     ).toMatchObject({
       expected: 2,
       onTime: 0,
@@ -259,14 +259,18 @@ describe("entrance screen", () => {
     });
   });
 
-  it("gives no code to workers, or before sign-in opens", async () => {
+  it("gives no code to workers or ushers, or before sign-in opens", async () => {
     const service = await addService();
     const worker = await signIn((await addUser()).phoneNumber);
-    const usher = await signIn((await addUser({ role: "usher" })).phoneNumber);
+    const admin = await signIn((await addUser({ role: "admin" })).phoneNumber);
     clock.now = at("07:00");
-    expect((await api("GET", `/services/${service.id}/qr`, { cookie: worker })).status).toBe(403);
+    const usher = await signIn((await addUser({ role: "usher" })).phoneNumber);
+    for (const cookie of [worker, usher]) {
+      expect((await api("GET", `/services/${service.id}/qr`, { cookie })).status).toBe(403);
+      expect((await api("GET", `/services/${service.id}/live`, { cookie })).status).toBe(403);
+    }
     clock.now = at("04:00");
-    expect((await api("GET", `/services/${service.id}/qr`, { cookie: usher })).status).toBe(409);
+    expect((await api("GET", `/services/${service.id}/qr`, { cookie: admin })).status).toBe(409);
   });
 });
 
@@ -338,11 +342,13 @@ describe("environment", () => {
     CHURCH_LATITUDE: "6.5",
     CHURCH_LONGITUDE: "3.4",
   };
-  it("assumes production and insists on the church's location there", () => {
+  it("assumes production, with the geofence and leader roles off unless set", () => {
     expect(loadEnv(production)).toMatchObject({ NODE_ENV: "production", church: { radius: 150 } });
-    expect(() => loadEnv({ ...production, CHURCH_LATITUDE: "", CHURCH_LONGITUDE: "" })).toThrow(
-      /CHURCH/,
-    );
+    expect(loadEnv({ ...production, CHURCH_LATITUDE: "", CHURCH_LONGITUDE: "" })).toMatchObject({
+      church: null,
+      LEADER_ROLES_ENABLED: false,
+    });
+    expect(() => loadEnv({ ...production, CHURCH_LATITUDE: "" })).toThrow(/CHURCH/);
   });
   it("has no scan simulator outside development", async () => {
     await addService();

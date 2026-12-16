@@ -70,7 +70,7 @@ function Department() {
             <h1 className="font-heading text-xl font-bold">{department.name}</h1>
             <p className="text-sm text-white/70">
               {[
-                department.hod ? `${department.hod}, HOD` : "No HOD yet",
+                department.hod && `${department.hod}, HOD`,
                 service && `${service.name}, ${formatDate(service.startsAt)}`,
               ]
                 .filter(Boolean)
