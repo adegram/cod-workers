@@ -1,0 +1,37 @@
+/* Design tokens from docs/SCREENS.md, as a Tailwind theme. */
+/* Classes used by the shared components. */
+@source "./src";
+
+@theme {
+  --color-navy: #13224a;
+  --color-gold: #e3a93b;
+  --color-gold-soft: #f5e3bf;
+  --color-page: #f6f4ef;
+  --color-card: #ffffff;
+  --color-line: #e6e2d8;
+  --color-muted: #5b6478;
+  --color-ontime: #1e6b45;
+  --color-ontime-soft: #e3f3ea;
+  --color-late: #7a4f00;
+  --color-late-soft: #fbf0d9;
+  --color-absent: #8f1d12;
+  --color-absent-soft: #f7d9d4;
+  --color-excused: #3a4566;
+  --color-excused-soft: #eef0f6;
+
+  --radius-card: 16px;
+  --radius-button: 14px;
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-heading: var(--font-space-grotesk), system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-navy);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 2px;
+}

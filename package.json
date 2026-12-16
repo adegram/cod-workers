@@ -1,0 +1,37 @@
+{
+  "name": "cod-workers",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:portal": "turbo run dev --filter=@cod/api --filter=@cod/portal",
+    "dev:backoffice": "turbo run dev --filter=@cod/api --filter=@cod/backoffice",
+    "build": "turbo run build",
+    "build:portal": "turbo run build --filter=@cod/portal",
+    "build:backoffice": "turbo run build --filter=@cod/backoffice",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:generate": "pnpm --filter @cod/db generate",
+    "db:migrate": "pnpm --filter @cod/db migrate",
+    "db:seed": "pnpm --filter @cod/db seed",
+    "db:setup": "pnpm --filter @cod/db run setup"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "eslint": "^9.39.5",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "turbo": "^2.11.14",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}

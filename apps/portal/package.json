@@ -1,0 +1,27 @@
+{
+  "name": "@cod/portal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "next typegen && tsc"
+  },
+  "dependencies": {
+    "@cod/core": "workspace:*",
+    "@cod/ui": "workspace:*",
+    "@tanstack/react-query": "^5.108.7",
+    "lucide-react": "^1.91.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint-config-next": "^16.5.1",
+    "tailwindcss": "^4.3.5"
+  }
+}
