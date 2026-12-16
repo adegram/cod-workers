@@ -18,7 +18,6 @@ import {
 
 export const roleEnum = pgEnum("role", roles);
 export const userStatusEnum = pgEnum("user_status", userStatuses);
-export const serviceStatusEnum = pgEnum("service_status", ["scheduled", "open", "closed"]);
 export const attendanceStatusEnum = pgEnum("attendance_status", ["on_time", "late"]);
 export const attendanceMethodEnum = pgEnum("attendance_method", ["qr", "usher"]);
 export const excuseStatusEnum = pgEnum("excuse_status", ["pending", "approved", "declined"]);
@@ -154,20 +153,24 @@ export const otpCodes = pgTable(
   ],
 );
 
-// Attendance (used from Phase 2)
+// Attendance
 
 export const services = pgTable(
   "services",
   {
     id: id(),
     name: text("name").notNull(),
+    /** Sign-in is open from opensAt until closesAt, by the server's clock. */
+    opensAt: ts("opens_at").notNull(),
     startsAt: ts("starts_at").notNull(),
     lateAfter: ts("late_after").notNull(),
     closesAt: ts("closes_at").notNull(),
-    status: serviceStatusEnum("status").notNull().default("scheduled"),
     createdAt: createdAt(),
   },
-  (t) => [index("services_starts_at").on(t.startsAt)],
+  (t) => [
+    index("services_starts_at").on(t.startsAt),
+    check("services_opens_before_closes", sql`${t.opensAt} < ${t.closesAt}`),
+  ],
 );
 
 export const attendance = pgTable(

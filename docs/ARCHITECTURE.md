@@ -36,7 +36,7 @@ One parish per deployment, so there is no `parish_id`.
 - `users`: id, worker_code (e.g. COD-0214, unique, given on approval), full_name, phone (unique), whatsapp, email (unique), department_id, other_department, role (`worker` | `usher` | `admin` | `head_pastor`), position (e.g. "Soprano lead"), status (`pending` | `active` | `declined` | `inactive`), consented_at, approved_by, approved_at, deactivated_at, created_at
 - `sessions`, `accounts`, `verifications`: Better Auth
 - `otp_codes`: phone, code_hash, attempts, ip, expires_at, consumed_at, created_at (hashed SMS codes; also what rate limits count)
-- `services`: id, name, starts_at, late_after, closes_at, status (`scheduled` | `open` | `closed`)
+- `services`: id, name, opens_at, starts_at, late_after, closes_at. No stored status: a service is open from `opens_at` until `closes_at` by the server's clock, so nothing has to run on time to open or close it
 - `attendance`: id (uuid), service_id, user_id, department_id (at the time), checked_in_at (server time), status (`on_time` | `late`), method (`qr` | `usher`), recorded_by (nullable user id). **Unique (service_id, user_id).**
 - `excuses`: id, user_id, service_id, reason, status (`pending` | `approved` | `declined`), decided_by, decided_at
 - `follow_ups`: id, user_id, contacted_by, contacted_at, note
@@ -45,10 +45,11 @@ Absent is not stored per row: it is every active worker with no attendance row f
 
 ## QR tokens
 
-- The entrance display asks the API for the current token every 10 s: `GET /services/:id/qr` (admin or usher session).
+- The entrance display asks the API for the current token every 10 s: `GET /services/:id/qr` (admin or usher session), and shows each one only until it runs out.
 - Token = `serviceId.window.signature`, where `window = floor(unixSeconds / 10)` and `signature = HMAC-SHA256(secret, serviceId + window)`. The secret is kept in env/secret storage.
 - On check-in, the server accepts the current window, plus the previous one for its first 5 seconds, and only while the service is open.
-- The check-in also carries the phone's location. The server checks it against the church's coordinates and radius, and does not store it.
+- The check-in also carries the phone's location. The server checks it against the church's coordinates and radius, and does not store it. The point and radius come from `CHURCH_LATITUDE`, `CHURCH_LONGITUDE` and `CHURCH_RADIUS_M`; production won't start without them, and development runs without a geofence when they're empty. At most 100 m of the phone's own reported uncertainty is allowed for.
+- Someone already signed in who scans again just sees their record.
 - Sign/verify lives in `packages/core`, so the web display and a future mobile kiosk behave the same.
 
 ## API (first cut)
@@ -70,11 +71,12 @@ POST /sign-ups/:id/decline                     HOD (own dept) / admin
 PUT  /departments/:id/hod     userId | null    head pastor
 PUT  /workers/:id/role        role             admin (worker/usher); head pastor (admin)
 
-GET  /services/today
+GET  /services/today                           with the caller's own sign-in
 GET  /services/:id/qr                          admin/usher: current token
+GET  /services/:id/live                        admin/usher: counts and latest sign-ins
 POST /checkins                token, location  worker: sign in by scan -> attendance + profile
 POST /checkins/manual         userId, serviceId usher: sign someone in
-GET  /workers/search?q=                        usher: by worker_code or name
+GET  /workers/search?q=&serviceId=             usher/admin: by worker_code or name
 
 GET  /me/attendance                            worker's own record
 POST /excuses                 serviceId, reason
@@ -85,7 +87,8 @@ GET  /departments/:id/attendance?serviceId=    HOD (own) / admin
 GET  /follow-ups                               HOD (own dept) / admin
 POST /follow-ups              userId, note
 
-CRUD /admin/services, /admin/departments, /admin/workers
+GET, POST /services, PUT, DELETE /services/:id  admin. POST takes weeks to repeat weekly
+CRUD /admin/departments, /admin/workers
 GET  /reports/attendance.csv?from=&to=
 ```
 
@@ -97,7 +100,7 @@ Better Auth with phone-number OTP (SMS through Termii) and Google. Google never 
 
 ## Jobs (pg-boss)
 
-Close services at `closes_at`; compute follow-ups; weekly HOD summaries; later, push reminders for the mobile app.
+Not needed yet: services open and close by the clock. From Phase 3: compute follow-ups; weekly HOD summaries; later, push reminders for the mobile app.
 
 ## Hosting
 
@@ -107,5 +110,5 @@ Portal and backoffice as two Vercel projects, with root directories `apps/portal
 
 1. **Foundation**: monorepo, DB schema + migrations + seed (12 departments, head pastor, sample workers), auth with phone OTP and Google, worker sign-up and approval, `/me`, roles.
 2. **Check-in**: services, entrance display with rotating QR, scan + recognised flow, geofence, usher sign-in by ID or name, tests for the rules.
-3. **Backoffice**: pastor overview, HOD department view, follow-ups, excuses, workers/services admin, CSV export.
+3. **Backoffice and records**: My record and the worker home stats, pastor overview, HOD department view, follow-ups, excuses, workers/services admin, CSV export.
 4. **Mobile app**: on hold.

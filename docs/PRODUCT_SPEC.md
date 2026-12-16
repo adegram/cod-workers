@@ -38,7 +38,7 @@ Sunday School, Choir, Usher, Evangelism, Counselling, Prayer, Sanitation, Media,
 
 ## Core flow: signing in at a service
 
-1. Before a service, an admin creates (or a schedule generates) the service: name, date, start time, and the late cutoff. A Sunday service can start at any time; the default cutoff is **late after 7:30 AM**.
+1. Before a service, an admin creates (or a schedule generates) the service: name, date, start time, and when sign-in opens and closes, and the late cutoff. The same service can be repeated weekly for up to a year. A Sunday service can start at any time; the default cutoff is **late after 7:30 AM**.
 2. A screen at the entrance (TV or tablet, logged in as an admin or usher device) shows a QR code that **changes every 10 seconds**. The code is a signed token for that service and time window.
 3. The worker opens the app, taps **Scan to sign in**, and scans the code.
 4. The server checks the token (signature, service, time window) and that the phone is at the church (see Stopping shared QR photos), records the attendance with the **server's time**, and works out the status: `on_time` if at or before the cutoff, else `late`.

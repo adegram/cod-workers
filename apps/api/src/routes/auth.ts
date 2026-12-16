@@ -8,10 +8,10 @@ import {
 } from "@cod/core";
 import { departments, users } from "@cod/db";
 import { getConnInfo } from "@hono/node-server/conninfo";
-import { DrizzleQueryError, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import type { Deps } from "../context.ts";
-import { AppError } from "../errors.ts";
+import { AppError, violates } from "../errors.ts";
 import { OTP_TTL_MINUTES } from "../otp.ts";
 import { pickSite } from "../sites.ts";
 import { validate } from "../validate.ts";
@@ -28,14 +28,6 @@ function clientIp(c: Context): string | null {
   } catch {
     return null; // No socket, as in tests.
   }
-}
-
-function uniqueViolation(error: unknown): string | null {
-  const cause = error instanceof DrizzleQueryError ? error.cause : error;
-  if (cause && typeof cause === "object" && "code" in cause && cause.code === "23505") {
-    return "constraint" in cause ? String(cause.constraint) : "";
-  }
-  return null;
 }
 
 export function authRoutes({ env, db, auth, portal, backoffice, otp, sendSms }: Deps) {
@@ -113,7 +105,7 @@ export function authRoutes({ env, db, auth, portal, backoffice, otp, sendSms }: 
             return otp.issue(tx, input.phone, null);
           })
           .catch((error) => {
-            const constraint = uniqueViolation(error);
+            const constraint = violates(error, "unique");
             if (constraint === null) throw error;
             throw constraint.includes("email")
               ? new AppError(409, "email_taken", "Another worker already uses that email address")

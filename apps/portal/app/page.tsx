@@ -1,15 +1,18 @@
 "use client";
 
-import { Avatar, Button, configQuery, ErrorText, TopBar, useMe } from "@cod/ui";
-import { isAdmin } from "@cod/core";
+import { Avatar, Button, configQuery, ErrorText, todayQuery, TopBar, useMe } from "@cod/ui";
+import { isAdmin, worksTheDoor } from "@cod/core";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+import { TodayCard } from "@/components/today-card";
 
 const roleNames = { worker: "Worker", usher: "Usher", admin: "Admin", head_pastor: "Head pastor" };
 
 export default function HomePage() {
   const { me, error, refetch } = useMe();
   const config = useQuery(configQuery);
+  const today = useQuery({ ...todayQuery, enabled: me?.status === "active" });
   return (
     <>
       <TopBar title="Workers Portal" />
@@ -38,6 +41,15 @@ export default function HomePage() {
         {me?.status === "active" && (
           <>
             <h1 className="pt-1 font-heading text-2xl font-bold">Welcome</h1>
+            <ErrorText>{today.error?.message}</ErrorText>
+            {today.data?.map((service) => (
+              <TodayCard key={service.id} service={service} />
+            ))}
+            {today.data?.length === 0 && (
+              <p className="rounded-card border border-line bg-card p-5 text-muted">
+                There&apos;s no service today.
+              </p>
+            )}
             <section className="flex items-center gap-4 rounded-card border border-line bg-card p-5">
               <Avatar name={me.fullName} />
               <div className="space-y-1">
@@ -57,6 +69,15 @@ export default function HomePage() {
                 </p>
               </div>
             </section>
+            {worksTheDoor(me.role) && (
+              <Link
+                href="/usher"
+                className="flex min-h-16 items-center justify-between rounded-card border border-line bg-card px-5 font-semibold"
+              >
+                Sign in a worker
+                <ArrowRight aria-hidden className="size-5" />
+              </Link>
+            )}
             {config.data && (isAdmin(me.role) || me.hodOf.length > 0) && (
               <a
                 href={config.data.backofficeUrl}

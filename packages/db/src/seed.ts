@@ -2,10 +2,20 @@
  * Development data: made-up people with placeholder phone numbers.
  * Wipes workers and attendance first, so it only runs against a local database.
  */
-import { formatWorkerCode, parish, type Role, type UserStatus } from "@cod/core";
+import {
+  addDays,
+  attendanceStatus,
+  formatWorkerCode,
+  isSunday,
+  localDate,
+  parish,
+  type Role,
+  serviceTimes,
+  type UserStatus,
+} from "@cod/core";
 import { eq, sql } from "drizzle-orm";
 import { withDb } from "./cli.ts";
-import { departments, users } from "./index.ts";
+import { attendance, departments, services, users } from "./index.ts";
 import { setUpParish } from "./setup.ts";
 
 const host = new URL(process.env.DATABASE_URL ?? "postgres://unset").hostname;
@@ -81,6 +91,7 @@ await withDb(async (db) => {
     await tx.execute(sql`alter sequence worker_code_seq restart with 1`);
     await setUpParish(tx, { phone: samplePhone(1) });
 
+    const joined = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
     const ids = new Map((await tx.select().from(departments)).map((d) => [d.name, d.id]));
     const taken = new Set([1, ...people.flatMap((p) => p.code ?? [])]);
     let next = 2;
@@ -105,7 +116,7 @@ await withDb(async (db) => {
           status,
           workerCode: status === "pending" ? null : formatWorkerCode(p.code ?? freeCode()),
           consentedAt: new Date(),
-          approvedAt: status === "pending" ? null : new Date(),
+          approvedAt: status === "pending" ? null : joined,
           deactivatedAt: status === "inactive" ? new Date() : null,
         })
         .returning({ id: users.id });
@@ -117,6 +128,45 @@ await withDb(async (db) => {
       }
     }
     await tx.execute(sql`select setval('worker_code_seq', ${Math.max(...taken)})`);
+
+    const today = localDate(new Date());
+    const times = {
+      opens: "04:00",
+      starts: "08:00",
+      lateAfter: parish.sundayLateAfter,
+      closes: "12:00",
+    };
+    let sunday = addDays(today, -1);
+    while (!isSunday(sunday)) sunday = addDays(sunday, -1);
+    const add = async (name: string, date: string, changes: Partial<typeof times> = {}) => {
+      const values = { name, ...serviceTimes({ name, date, ...times, ...changes }) };
+      return (await tx.insert(services).values(values).returning())[0]!;
+    };
+
+    // Eight past Sundays with believable attendance, the same on every run.
+    const workers = await tx.select().from(users).where(eq(users.status, "active"));
+    for (let week = 0; week < 8; week++) {
+      const service = await add("First Service", addDays(sunday, -7 * week));
+      const rows = workers.flatMap((worker, i) => {
+        const roll = (i * 7 + week * 13 + i * week) % 20;
+        if (worker.role === "head_pastor" || roll < 2) return [];
+        const minutes = roll < 5 ? roll * 4 : -roll * 4;
+        const checkedInAt = new Date(service.lateAfter.getTime() + minutes * 60_000);
+        return {
+          serviceId: service.id,
+          userId: worker.id,
+          departmentId: worker.departmentId,
+          checkedInAt,
+          status: attendanceStatus(checkedInAt, service.lateAfter),
+          method: "qr" as const,
+        };
+      });
+      await tx.insert(attendance).values(rows);
+    }
+    // Open all day, so check-in can be tried whenever you run this.
+    await add("Practice Service", today, { opens: "00:00", closes: "23:59" });
+    const upcoming = addDays(sunday, 7);
+    await add("First Service", upcoming === today ? addDays(upcoming, 7) : upcoming);
   });
 
   const rows = await db

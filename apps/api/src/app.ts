@@ -8,10 +8,12 @@ import type { Env } from "./env.ts";
 import { AppError } from "./errors.ts";
 import { createOtp } from "./otp.ts";
 import { authRoutes } from "./routes/auth.ts";
+import { checkInRoutes } from "./routes/checkins.ts";
 import { peopleRoutes } from "./routes/people.ts";
+import { serviceRoutes } from "./routes/services.ts";
 import type { SendSms } from "./sms.ts";
 
-export function createApp(env: Env, db: Db, sendSms: SendSms) {
+export function createApp(env: Env, db: Db, sendSms: SendSms, now = () => new Date()) {
   const otp = createOtp(db, env.BETTER_AUTH_SECRET);
   const site = (url: string) => ({ url, auth: createAuth(env, db, otp, url) });
   const portal = site(env.PORTAL_URL);
@@ -20,6 +22,7 @@ export function createApp(env: Env, db: Db, sendSms: SendSms) {
     db,
     otp,
     sendSms,
+    now,
     portal,
     backoffice: site(env.BACKOFFICE_URL),
     auth: portal.auth,
@@ -33,12 +36,15 @@ export function createApp(env: Env, db: Db, sendSms: SendSms) {
     .get("/config", (c) =>
       c.json({
         google: !!env.GOOGLE_CLIENT_ID && !!env.GOOGLE_CLIENT_SECRET,
+        geofence: env.church !== null,
         portalUrl: env.PORTAL_URL,
         backofficeUrl: env.BACKOFFICE_URL,
       } satisfies SiteConfig),
     )
     .route("/auth", authRoutes(deps))
     .route("/", peopleRoutes(deps))
+    .route("/services", serviceRoutes(deps))
+    .route("/", checkInRoutes(deps))
     .notFound((c) => c.json(fail("not_found", "Not found"), 404))
     .onError((error, c) => {
       if (error instanceof AppError) return c.json(fail(error.code, error.message), error.status);

@@ -1,10 +1,14 @@
 import { z } from "zod";
 
-const optional = z.preprocess((v) => (v === "" ? undefined : v), z.string().optional());
+const blankToUndefined = (v: unknown) => (v === "" ? undefined : v);
+const optional = z.preprocess(blankToUndefined, z.string().optional());
+const optionalNumber = (min: number, max: number) =>
+  z.preprocess(blankToUndefined, z.coerce.number().min(min).max(max).optional());
 
 const envSchema = z
   .object({
-    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    /** Production unless told otherwise, so development features can't leak out. */
+    NODE_ENV: z.enum(["development", "test", "production"]).default("production"),
     DATABASE_URL: z.string().min(1),
     /** Where people open each app in the browser. */
     PORTAL_URL: z.url().transform((url) => new URL(url).origin),
@@ -17,6 +21,10 @@ const envSchema = z
     TERMII_BASE_URL: z.url().default("https://api.ng.termii.com"),
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,
+    /** Where the geofence is centred. Off when unset, which production doesn't allow. */
+    CHURCH_LATITUDE: optionalNumber(-90, 90),
+    CHURCH_LONGITUDE: optionalNumber(-180, 180),
+    CHURCH_RADIUS_M: z.coerce.number().min(20).max(2000).default(150),
   })
   .refine((e) => new URL(e.PORTAL_URL).protocol === new URL(e.BACKOFFICE_URL).protocol, {
     message: "PORTAL_URL and BACKOFFICE_URL must both use https (or both http, in development)",
@@ -26,7 +34,24 @@ const envSchema = z
   })
   .refine((e) => e.NODE_ENV !== "production" || e.SMS_PROVIDER === "termii", {
     message: "SMS_PROVIDER=console prints sign-in codes to the log, so it can't run in production",
-  });
+  })
+  .refine((e) => (e.CHURCH_LATITUDE === undefined) === (e.CHURCH_LONGITUDE === undefined), {
+    message: "Set both CHURCH_LATITUDE and CHURCH_LONGITUDE, or neither",
+  })
+  .refine((e) => e.NODE_ENV !== "production" || e.CHURCH_LATITUDE !== undefined, {
+    message: "CHURCH_LATITUDE and CHURCH_LONGITUDE are required in production",
+  })
+  .transform((e) => ({
+    ...e,
+    church:
+      e.CHURCH_LATITUDE !== undefined && e.CHURCH_LONGITUDE !== undefined
+        ? {
+            latitude: e.CHURCH_LATITUDE,
+            longitude: e.CHURCH_LONGITUDE,
+            radius: e.CHURCH_RADIUS_M,
+          }
+        : null,
+  }));
 
 export type Env = z.output<typeof envSchema>;
 

@@ -1,4 +1,4 @@
-import type { ApiError, DepartmentOption, Me, SiteConfig } from "@cod/core";
+import type { ApiError, DepartmentOption, Me, SiteConfig, TodayService } from "@cod/core";
 import { queryOptions } from "@tanstack/react-query";
 
 export class ApiRequestError extends Error {
@@ -41,4 +41,9 @@ export const departmentsQuery = queryOptions({
   queryKey: ["departments"],
   queryFn: () => api<DepartmentOption[]>("/departments"),
   staleTime: Infinity,
+});
+export const todayQuery = queryOptions({
+  queryKey: ["services", "today"],
+  queryFn: () => api<TodayService[]>("/services/today"),
+  refetchInterval: 60_000,
 });

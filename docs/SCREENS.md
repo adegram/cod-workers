@@ -41,7 +41,8 @@ Portal: 01 to 05 and 08. Backoffice: 06, 07 and both Desktop screens, plus its o
 
 - **Sign in** also has "Continue with Google" and a "New worker? Sign up" link; the "Get app" card is dropped while the mobile app is on hold.
 - **Sign up** and **Waiting for approval** have no PNG: they follow the Sign in screen's style.
-- **Scan**: "Simulate a scan" appears in development only.
+- **Scan**: "Simulate a scan" appears in development only. It also asks for location, for the geofence.
+- **Worker home** has today's service so far. The monthly stats, next duty and Send excuse cards, and **My record**, come with Phase 3.
 - Avatars are initials only. There are no photos.
 - Department names in the designs are samples; the real list is in `PRODUCT_SPEC.md`.
 

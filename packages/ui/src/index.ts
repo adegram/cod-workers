@@ -10,3 +10,4 @@ export * from "./sign-in-form";
 export * from "./top-bar";
 export * from "./use-me";
 export * from "./utils";
+export * from "./status-chip";

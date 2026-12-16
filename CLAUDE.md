@@ -51,3 +51,7 @@ First time: `sudo corepack enable pnpm`, `pnpm install`, copy `.env.example` to 
 | `pnpm db:migrate` | Apply migrations |
 | `pnpm db:seed` | **Wipes** the local database and adds sample people. Refuses any other database |
 | `pnpm db:setup` | Real database, once: creates the departments and the head pastor from `HEAD_PASTOR_PHONE` |
+
+Trying check-in locally: the seed adds a "Practice Service" that is open all day. Open `/display` in the backoffice as an usher or admin, then use **Simulate a scan** in the portal, or a real camera. Phones only allow the camera and location over https, so testing on a phone needs an https address (a deployment or a tunnel), not `http://192.168…`. Re-seed if the practice service is from an earlier day.
+
+After editing the schema, `pnpm db:generate` may ask whether a column was renamed; run it in a real terminal.

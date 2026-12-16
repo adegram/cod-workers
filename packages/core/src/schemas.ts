@@ -54,7 +54,13 @@ export type SignUpInput = z.output<typeof signUpSchema>;
 // Responses
 
 /** Public settings every web app needs before sign-in. */
-export type SiteConfig = { google: boolean; portalUrl: string; backofficeUrl: string };
+export type SiteConfig = {
+  google: boolean;
+  /** Whether signing in by QR needs the phone's location. */
+  geofence: boolean;
+  portalUrl: string;
+  backofficeUrl: string;
+};
 
 export type DepartmentOption = { id: string; name: string };
 

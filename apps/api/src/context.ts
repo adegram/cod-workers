@@ -15,6 +15,8 @@ export type Deps = {
   backoffice: Site;
   otp: Otp;
   sendSms: SendSms;
+  /** The server's clock. Tests replace it. */
+  now: () => Date;
 };
 
 /** The signed-in person, read from the database on every request. */

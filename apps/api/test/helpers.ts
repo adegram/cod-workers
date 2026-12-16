@@ -6,7 +6,7 @@ import { createApp } from "../src/app.ts";
 import { loadEnv } from "../src/env.ts";
 import { testDatabaseUrl } from "./config.ts";
 
-export const env = loadEnv({
+const source = {
   NODE_ENV: "test",
   DATABASE_URL: testDatabaseUrl,
   PORTAL_URL: "http://localhost:3000",
@@ -15,17 +15,28 @@ export const env = loadEnv({
   SMS_PROVIDER: "console",
   GOOGLE_CLIENT_ID: "test-client",
   GOOGLE_CLIENT_SECRET: "test-client-secret",
-});
+  CHURCH_LATITUDE: "6.5",
+  CHURCH_LONGITUDE: "3.4",
+};
+export const env = loadEnv(source);
 export const db = createDb(testDatabaseUrl);
 export const sent: { phone: string; code: string }[] = [];
-export const app = createApp(env, db, async (phone, message) => {
-  sent.push({ phone, code: message.slice(0, 6) });
-});
+/** Set to freeze the server's clock. */
+export const clock: { now: Date | null } = { now: null };
+export const app = createApp(
+  env,
+  db,
+  async (phone, message) => {
+    sent.push({ phone, code: message.slice(0, 6) });
+  },
+  () => clock.now ?? new Date(),
+);
 
 export async function reset() {
   sent.length = 0;
+  clock.now = null;
   await db.execute(
-    sql`truncate otp_codes, verifications, accounts, sessions, users, departments cascade`,
+    sql`truncate attendance, services, otp_codes, verifications, accounts, sessions, users, departments cascade`,
   );
 }
 

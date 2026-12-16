@@ -307,6 +307,7 @@ describe("Google sign-in", () => {
 it("tells the web apps where each other lives, and no secrets", async () => {
   expect((await api("GET", "/config")).json).toEqual({
     google: true,
+    geofence: true,
     portalUrl: "http://localhost:3000",
     backofficeUrl: "http://localhost:3001",
   });
